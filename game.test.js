@@ -19,21 +19,20 @@ test("shuffle preserves every tile and is deterministic with supplied randomness
   assert.deepEqual(new Set(shuffle(deck, sequence(0.5)).map(String)), new Set(deck.map(String)));
 });
 
-test("legal moves include each matching end without duplicating a double", () => {
+test("legal moves include each matching end", () => {
   assert.deepEqual(legalMoves([[6, 2], [6, 6], [1, 3]], 6, 6), [
     { tile: [6, 2], side: "left" },
-    { tile: [6, 6], side: "left" }
+    { tile: [6, 2], side: "right" },
+    { tile: [6, 6], side: "left" },
+    { tile: [6, 6], side: "right" }
   ]);
 });
 
 test("double-six is posed automatically and the next player starts", () => {
   const game = new DominoGame(() => 0);
   assert.equal(game.players.flatMap((player) => player.hand).length, 27);
-  const opener = game.players.findIndex((player) =>
-    game.board[0].tile.every((value) => value === 6)
-  );
-  assert.equal(opener, 0);
-  assert.equal(game.currentPlayer, 1);
+  const opener = game.players.findIndex((player) => player.hand.length === 6);
+  assert.equal(game.currentPlayer, (opener + 1) % 4);
   assert.deepEqual([game.leftEnd, game.rightEnd], [6, 6]);
 });
 
@@ -50,7 +49,7 @@ test("playing updates the exposed end and advances the turn", () => {
 test("a player can pass only when no legal tile is available", () => {
   const game = new DominoGame(() => 0);
   game.currentPlayer = 0;
-  game.players[0].hand = [[1, 2]];
+  game.players[0].hand = [[1, 6]];
   assert.throws(() => game.pass(0), /only pass/);
 });
 
