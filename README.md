@@ -29,3 +29,6 @@ An offline-first native Android dominoes game built with **Kotlin**, **Jetpack C
 ```bash
 ./gradlew :app:testDebugUnitTest :app:assembleDebug
 ```
+
+## Planning & Specification
+See [docs/jamaican_dominoes_plan_and_prompt.md](docs/jamaican_dominoes_plan_and_prompt.md) for the full design plan, domino visual reference, and comprehensive LLM specification prompt.
