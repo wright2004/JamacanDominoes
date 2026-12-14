@@ -153,7 +153,9 @@ Implement a `GameConfig` supporting these exact presets plus configurable house 
   - Record `(playerId, leftEnd, rightEnd)` in the match event log — this is critical for AI inference and Training Mode void tracking.
 - **Winning a Round**:
   - **Domino! (Going Out)**: First player to play their last tile wins the round immediately and earns the current `roundStake` (normally **1 point**, or **2+ points** if carried over from a previous blocked-game tie) for themselves (Cut Throat) or their team (Partners 2v2).
-  - **Locked / Blocked Game**: Triggered when all active players pass consecutively and the Bank is empty (0 cards left).
+  - **Locked / Blocked Game (Instant Dead-Lock Detection)**:
+    - Ends and counts **immediately** the moment a play leaves zero unplayed matching tiles for either open end anywhere in the deck (accounting for any publicly removed card like `[0|0]`), even if non-matching tiles remain in the Bank — never forcing the blocker or other players to pass pointlessly.
+    - Also ends immediately after the other players pass with an empty Bank if the blocker has no legal move (handling the 3P Random Blind Card case without forcing a self-knock).
     - Reveal all remaining hands and count total pips per individual player.
     - **Lowest individual hand wins** (in both Cut Throat and Partners 2v2 — whichever single player holds the lowest pip total wins the round for themselves or their team).
     - **Tie on a Blocked Game (2 Points Next Game)**:
@@ -187,16 +189,16 @@ Training Mode must be accessible both as a dedicated entry point on the Home Scr
 1. **Real-Time Move Evaluation & Hint Drawer**:
    - Evaluates every legal `(tile, targetEnd)` move and assigns a score + category (**Best Play**, **Good**, **Risky**, **Blunder**).
    - Displays a concise, human-readable **Strategy Reason** for the recommended move and compares it against the user's chosen move. Strategy tags must include:
-     - *Win-Back Setup*: "Go two 1s to win back! Your opponent can cover at most one 1 end, guaranteeing you win next turn with `[1|1]`."
-     - *Protect Hard End*: "Keep your hard 1 end alive! Nobody else can play 1s — play on the other end to save `[1|6]` as a guaranteed unkillable play."
+     - *Win-Back Setup (2-Card Endgame)*: Detects going two-of-a-kind with 2 cards left while holding a matching final card (especially the double — e.g., *"Go two 1s to win back! Your opponent can cover at most one 1 end, guaranteeing you win next turn with `[1|1]` while cutting their playable options to 1s only."*). Also detects two-way coverage when the final card matches both distinct ends, ranking two-of-a-kind higher because it restricts opponent outs to a single suit.
+     - *Protect Hard End (Private / Dead End)*: Identifies when an open end is your **Hard End** (`0` unseen tiles remain for opponents, or every opponent has knocked on it, while you still hold a match). Strongly rewards playing on the **other** end to keep your guaranteed unkillable tile in your pocket while squeezing opponents onto one live end, and flags killing your hard end to open a live suit (merely to shed heavier pips) as a **Blunder** (*"Don't kill your hard 1 end! Nobody else has any 1s — play on the other end to save `[1|6]` as a guaranteed unkillable play."*).
      - *Force a Pass*: "Opponent to your right knocked on 4s — playing `[3|4]` leaves a 4 open to make them pass."
-     - *Protect Your Double*: "Play `[5|5]` now; 5 of the 7 five-tiles are already out, so holding it risks getting it killed."
+     - *Protect Your Double*: "Play `[5|5]` now; 5 of the 7 five-tiles are already out, so holding it risks getting it killed." (Note: never override a guaranteed Win-Back setup or Hard End protection just to shed a double early.)
      - *Control Your Strong Suit*: "You hold four 2s — keep a 2 on the board to control the pace."
      - *Shed Heavy Pips*: "Dump `[6|5]` early to lower your count in case the game locks."
-     - *Lock / Block Opportunity*: "Playing `[1|6]` locks the board. Your hand count (7 pips) is strongly favored to win the count."
-     - *Lock Warning*: "Careful — this move locks the board while you hold 24 pips."
+     - *Lock / Block Opportunity*: "Playing `[1|6]` locks the board immediately. Your hand count (7 pips) is strongly favored to win the count."
+     - *Lock Warning*: "Careful — this move locks the board immediately while you hold 24 pips."
      - *Partner Synergy (2v2)*: "Keep your partner's opening suit (6s) alive instead of covering it." / "Avoid playing 3s — your partner passed on 3s."
-     - *Double-End Control / Keep Options Open*: "Avoid making both ends the same number unless you hold that suit."
+     - *Double-End Control / Keep Options Open*: Rewards going two-of-a-kind when holding multiple cards of that suit **or** when holding that suit's double (protecting the double for next turn while squeezing opponents onto one suit); warns against making both ends the same number if you hold zero of that suit.
      - *3P Removed Card Awareness*: "Remember `[0|0]` was removed, so there are only 6 blank tiles in this game."
 2. **Customizable Coaching Overlays** (toggleable individually):
    - **Suit Counter Strip**: Compact bar showing how many tiles of each suit (`0`–`6`) remain unplayed (automatically adjusted when `[0|0]` is removed).
