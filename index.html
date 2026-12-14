@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#123b2c">
+    <title>Jamacan Dominoes</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <header>
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">◩</span>
+        <div><h1>Jamacan Dominoes</h1><p>Play the yard way</p></div>
+      </div>
+      <button id="new-match" class="secondary">New match</button>
+    </header>
+
+    <main>
+      <section class="scoreboard" aria-label="Match score">
+        <div id="scores"></div>
+        <div class="round-label">First to 6</div>
+      </section>
+
+      <section class="table-wrap">
+        <div class="opponents">
+          <div class="opponent" id="player-2"></div>
+        </div>
+        <div class="side-players">
+          <div class="opponent" id="player-1"></div>
+          <div class="game-table">
+            <div id="board" class="board" aria-label="Dominoes in play"></div>
+            <div class="table-detail">Jamaican double-six · 7 tiles each</div>
+          </div>
+          <div class="opponent" id="player-3"></div>
+        </div>
+        <div class="table-message" id="table-message" aria-live="polite"></div>
+      </section>
+
+      <section class="your-play">
+        <div class="hand-heading">
+          <div><span class="eyebrow">YOUR HAND</span><h2 id="turn-label">Your turn</h2></div>
+          <button id="knock-button" class="secondary" hidden>Knock</button>
+        </div>
+        <div id="hand" class="hand" aria-label="Your dominoes"></div>
+        <p id="hint" class="hint"></p>
+        <div id="round-actions" class="round-actions" hidden>
+          <button id="next-round">Deal next round</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="rules-dialog">
+      <button class="close" aria-label="Close rules">×</button>
+      <h2>House rules</h2>
+      <ol>
+        <li>Four players each receive seven tiles from a double-six set.</li>
+        <li>The player holding double-six poses it; play moves clockwise.</li>
+        <li>Match either open end. If you cannot play, knock and pass.</li>
+        <li>Emptying your hand wins a point. If everyone knocks, the lowest pip total wins.</li>
+        <li>The first player to six points wins the match.</li>
+      </ol>
+    </dialog>
+    <button id="rules-button" class="rules-link">House rules</button>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>
