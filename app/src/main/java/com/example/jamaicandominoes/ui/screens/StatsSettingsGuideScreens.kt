@@ -426,7 +426,7 @@ fun RulesGuideScreen(onBack: () -> Unit) {
                         "Pose: Double-Six [6|6] opens Game 1 (if in the Bank, highest double poses). After Game 1, the previous round's winner poses any card.",
                         "Six-Love: Matches default to First to 6 points. Winning 6–0 (shutout) is a legendary Six-Love!",
                         "Blocked / Locked Game: When nobody can play and the Bank is empty, everyone counts pips. The single LOWEST INDIVIDUAL hand wins — even in 2v2 Partners.",
-                        "2-Point Tie Carryover: If competing players (or opposing teams in 2v2) tie for lowest individual hand on a lock, 0 points are awarded and the NEXT game is worth 2 points!",
+                        "2-Point Tie Carryover: If competing players (or opposing teams in 2v2) tie for lowest individual hand on a lock, 0 points are awarded and the NEXT game is worth 2 points and starts with Double-Six [6|6]!",
                         "Bank Draw (5-Card Mode): When unable to play, draw from the Bank down to 0 cards (no untouchable cards).",
                     ),
                 )

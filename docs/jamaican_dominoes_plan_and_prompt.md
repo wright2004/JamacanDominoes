@@ -34,7 +34,7 @@ All four modes share one deterministic, unit-tested rules engine with mode-speci
 - **4-Player Modes**: First-class choice between **Cut Throat** (4-player free-for-all) and **Partners (2v2)** (teammates sitting opposite each other).
 - **Opening Pose**:
   - Game 1 of a match: holder of `[6|6]` poses (in 5-card Bank mode, if `[6|6]` is in the Bank, highest double in hands poses; if none, highest pip card poses).
-  - Subsequent games: winner of the previous game poses any card (toggleable to "Always `[6|6]`"); after a blocked-game tie, the previous poser poses again (or `[6|6]`, configurable).
+  - Subsequent games: winner of the previous game poses any card (toggleable to "Always `[6|6]`"); after a blocked-game tie, the **2-point carryover game starts with Double-Six `[6|6]`** (falling back to highest double/pip only if `[6|6]` is in the Bank or removed).
 - **Locked / Blocked Game**:
   - Recognizes dead-locks **immediately** the moment a play exhausts all remaining matching tiles for both open ends (even if non-matching cards remain in the Bank), ending the round and counting pips without forcing pointless passes.
   - Remaining pips are counted; **lowest individual hand wins** (in both Cut Throat and 2v2 Partners — if one partner holds the single lowest pip count at the table, their team wins the round).
@@ -143,7 +143,7 @@ Implement a `GameConfig` supporting these exact presets plus configurable house 
 - **Opening Play ("Pose")**:
   - First game of a match: the player holding `[6|6]` automatically or manually poses `[6|6]`.
   - In 5-card Bank mode (or if `[6|6]` is not in any hand): highest double in any player's hand poses; if no doubles are held, highest pip-sum tile poses.
-  - Subsequent games in a match: the **winner of the previous game** poses any tile they choose (configurable house rule: "Winner Poses Any" [default] vs. "Always `[6|6]`").
+  - Subsequent games in a match: the **winner of the previous game** poses any tile they choose (configurable house rule: "Winner Poses Any" [default] vs. "Always `[6|6]`"). After a **blocked-game tie**, the 2-point carryover game **must start with Double-Six `[6|6]`** (or highest double/pip fallback if `[6|6]` is in the Bank or removed).
 - **Legal Plays**:
   - A tile matches either the left or right open end of the chain (`leftEnd` or `rightEnd`).
   - If a tile can play on **both** open ends (and `leftEnd != rightEnd`), prompt the user to tap which end to place it on. If it only fits one end (or both ends have the same value), allow single-tap quick play.

@@ -241,10 +241,13 @@ class DominoEngineAndCoachTest {
         assertEquals(0, afterTie.scoresByCompetitor[0])
         assertEquals(0, afterTie.scoresByCompetitor[1])
 
-        // Start Round 2 -> stake MUST be 2 points!
+        // Start Round 2 -> stake MUST be 2 points AND MUST start with Double-Six [6|6]!
         val round2 = DominoEngine.startNextRound(afterTie)
         assertEquals(2, round2.roundNumber)
         assertEquals(2, round2.roundStake)
+        assertEquals(Tile.DOUBLE_SIX, round2.requiredPoseTile)
+        assertTrue(Tile.DOUBLE_SIX in round2.players[round2.poserSeatId].hand)
+        assertEquals(round2.poserSeatId, round2.activeSeatId)
     }
 
     @Test

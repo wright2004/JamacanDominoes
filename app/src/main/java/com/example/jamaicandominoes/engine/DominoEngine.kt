@@ -144,7 +144,6 @@ object DominoEngine {
             roundNumber = roundNumber,
             players = players,
             lastRoundWinnerSeatId = lastRoundWinnerSeatId,
-            previousPoserSeatId = previousPoserSeatId,
         )
 
         val seq = startingEventSeq + 1
@@ -189,12 +188,13 @@ object DominoEngine {
         roundNumber: Int,
         players: List<PlayerSeatState>,
         lastRoundWinnerSeatId: Int?,
-        previousPoserSeatId: Int,
     ): Pair<Int, Tile?> {
-        val forceHighPose = roundNumber == 1 || config.poseRule == PoseRule.ALWAYS_DOUBLE_SIX
+        // Double-Six starts Game 1 AND any 2+ point game after a blocked-game tie (lastRoundWinnerSeatId == null).
+        val forceHighPose = roundNumber == 1 ||
+            lastRoundWinnerSeatId == null ||
+            config.poseRule == PoseRule.ALWAYS_DOUBLE_SIX
         if (!forceHighPose) {
-            val poser = lastRoundWinnerSeatId ?: previousPoserSeatId
-            return poser to null
+            return lastRoundWinnerSeatId to null
         }
 
         // First look for [6|6]
@@ -573,6 +573,7 @@ object DominoEngine {
             val finishEvent = GameEvent.RoundFinished(seq = finishSeq, result = result)
             val finalState = state.copy(
                 phase = RoundPhase.ROUND_OVER,
+                lastRoundWinnerSeatId = null,
                 lastRoundResult = result,
                 eventSeq = finishSeq,
                 eventLog = state.eventLog + finishEvent,
