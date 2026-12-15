@@ -71,6 +71,7 @@ fun MainNavigation(
                     onUndo = viewModel::undoLastHumanTurn,
                     onConfirmBlunder = viewModel::confirmBlunderMoveAnyway,
                     onDismissBlunder = viewModel::dismissBlunderWarning,
+                    onDismissPassAlert = viewModel::dismissPassAlertIfHumansTurn,
                     onNextRound = viewModel::startNextRound,
                     onPlayAgain = {
                         val cfg = uiState.viewState?.config

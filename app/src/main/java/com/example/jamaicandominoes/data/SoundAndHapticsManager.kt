@@ -153,19 +153,19 @@ class SoundAndHapticsManager(context: Context) {
         }
     }
 
-    /** Double wood-table KNOCK for Pass (~260ms). */
+    /** Distinct double wood-table KNOCK for Pass (~300ms). */
     private fun synthesizeKnock(): ShortArray {
-        val count = (SAMPLE_RATE * 0.26).toInt()
-        val secondStart = (SAMPLE_RATE * 0.12).toInt()
+        val count = (SAMPLE_RATE * 0.30).toInt()
+        val secondStart = (SAMPLE_RATE * 0.135).toInt()
         return ShortArray(count) { i ->
             var v = 0.0
             val t1 = i.toDouble() / SAMPLE_RATE
-            v += (sin(2.0 * PI * 290.0 * t1) * 0.65 + sin(2.0 * PI * 680.0 * t1) * 0.35) * exp(-t1 * 65.0)
+            v += (sin(2.0 * PI * 270.0 * t1) * 0.72 + sin(2.0 * PI * 650.0 * t1) * 0.42) * exp(-t1 * 52.0)
             if (i >= secondStart) {
                 val t2 = (i - secondStart).toDouble() / SAMPLE_RATE
-                v += (sin(2.0 * PI * 310.0 * t2) * 0.65 + sin(2.0 * PI * 720.0 * t2) * 0.35) * exp(-t2 * 65.0)
+                v += (sin(2.0 * PI * 295.0 * t2) * 0.75 + sin(2.0 * PI * 690.0 * t2) * 0.45) * exp(-t2 * 52.0)
             }
-            (v.coerceIn(-1.0, 1.0) * 24000.0).toInt().toShort()
+            (v.coerceIn(-1.0, 1.0) * 30500.0).toInt().toShort()
         }
     }
 

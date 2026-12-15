@@ -79,6 +79,7 @@ import com.example.jamaicandominoes.theme.QualityGood
 import com.example.jamaicandominoes.theme.QualityRisky
 import com.example.jamaicandominoes.theme.WarmCreamText
 import com.example.jamaicandominoes.ui.GameUiState
+import com.example.jamaicandominoes.ui.PassAlert
 import com.example.jamaicandominoes.ui.components.DominoOrientation
 import com.example.jamaicandominoes.ui.components.DominoTileView
 import com.example.jamaicandominoes.ui.components.SnakeDominoBoard
@@ -100,6 +101,7 @@ fun GameTableScreen(
     onUndo: () -> Unit,
     onConfirmBlunder: () -> Unit,
     onDismissBlunder: () -> Unit,
+    onDismissPassAlert: () -> Unit,
     onNextRound: () -> Unit,
     onPlayAgain: () -> Unit,
     onExitToHome: () -> Unit,
@@ -259,6 +261,7 @@ fun GameTableScreen(
                 OpponentHeaderCard(
                     seat = seat,
                     isActiveTurn = view.phase == RoundPhase.IN_PROGRESS && view.activeSeatId == seat.seatId,
+                    isPassingAlert = uiState.activePassAlert?.seatId == seat.seatId,
                     isPartner = isPartner,
                     callout = uiState.seatCallouts[seat.seatId],
                     voidSuits = voids,
@@ -336,6 +339,19 @@ fun GameTableScreen(
                         )
                     }
                 }
+            }
+
+            // Prominent 3-Second Opponent Pass ("Knock / Pass!") Alert Banner
+            val passAlert = uiState.activePassAlert
+            if (passAlert != null) {
+                OpponentPassAlertBanner(
+                    alert = passAlert,
+                    canTapToDismiss = view.isViewersTurn,
+                    onTapDismiss = onDismissPassAlert,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(horizontal = 14.dp, vertical = 14.dp),
+                )
             }
         }
 
@@ -635,9 +651,81 @@ fun GameTableScreen(
 }
 
 @Composable
+private fun OpponentPassAlertBanner(
+    alert: PassAlert,
+    canTapToDismiss: Boolean,
+    onTapDismiss: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val missingText = if (alert.leftEnd == alert.rightEnd) {
+        "No ${alert.leftEnd}s!"
+    } else {
+        "No ${alert.leftEnd}s or ${alert.rightEnd}s!"
+    }
+    val roleSuffix = if (alert.isPartner) " (Partner)" else ""
+
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .let { base -> if (canTapToDismiss) base.clickable(onClick = onTapDismiss) else base },
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = CrimsonCaseDark.copy(alpha = 0.96f)),
+        elevation = CardDefaults.cardElevation(defaultElevation = 10.dp),
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .border(2.dp, JamaicanGold, RoundedCornerShape(16.dp))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text(
+                text = "KNOCK! KNOCK! · PASS",
+                color = JamaicanGold,
+                fontSize = 11.sp,
+                fontWeight = FontWeight.Black,
+                letterSpacing = 1.6.sp,
+            )
+            Text(
+                text = "${alert.playerName.removeSuffix(" (Partner)")}$roleSuffix passed!",
+                color = WarmCreamText,
+                fontSize = 17.sp,
+                fontWeight = FontWeight.ExtraBold,
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(Color.Black.copy(alpha = 0.42f))
+                        .border(1.dp, JamaicanGold.copy(alpha = 0.65f), RoundedCornerShape(10.dp))
+                        .padding(horizontal = 12.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        text = missingText,
+                        color = JamaicanGold,
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Black,
+                    )
+                }
+            }
+            Text(
+                text = if (canTapToDismiss) "Your turn next · tap to dismiss" else "Pausing so you can note their missing numbers…",
+                color = WarmCreamText.copy(alpha = 0.8f),
+                fontSize = 11.sp,
+            )
+        }
+    }
+}
+
+@Composable
 private fun OpponentHeaderCard(
     seat: PublicPlayerSummary,
     isActiveTurn: Boolean,
+    isPassingAlert: Boolean,
     isPartner: Boolean,
     callout: String?,
     voidSuits: Set<Int>,
@@ -646,15 +734,21 @@ private fun OpponentHeaderCard(
     modifier: Modifier = Modifier,
 ) {
     val borderColor = when {
+        isPassingAlert -> CrimsonCaseBright
         isActiveTurn -> JamaicanGold
         isPartner -> JamaicanGreenLight.copy(alpha = 0.55f)
         else -> Color.White.copy(alpha = 0.12f)
     }
+    val bgColor = when {
+        isPassingAlert -> CrimsonCaseDark
+        isActiveTurn -> MahoganyDark
+        else -> CharcoalCard
+    }
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(12.dp))
-            .background(if (isActiveTurn) MahoganyDark else CharcoalCard)
-            .border(if (isActiveTurn) 1.6.dp else 1.dp, borderColor, RoundedCornerShape(12.dp))
+            .background(bgColor)
+            .border(if (isPassingAlert || isActiveTurn) 2.dp else 1.dp, borderColor, RoundedCornerShape(12.dp))
             .padding(horizontal = 8.dp, vertical = 6.dp),
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {

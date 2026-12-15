@@ -41,6 +41,14 @@ data class PendingBlunderWarning(
     val slam: Boolean,
 )
 
+data class PassAlert(
+    val seatId: Int,
+    val playerName: String,
+    val leftEnd: Int,
+    val rightEnd: Int,
+    val isPartner: Boolean,
+)
+
 data class GameUiState(
     val viewState: PlayerViewState? = null,
     val coaching: CoachingSnapshot? = null,
@@ -51,6 +59,7 @@ data class GameUiState(
     val hintRequestedThisTurn: Boolean = false,
     val showCoachSheet: Boolean = false,
     val pendingBlunder: PendingBlunderWarning? = null,
+    val activePassAlert: PassAlert? = null,
     val statusBanner: String = "",
     val seatCallouts: Map<Int, String> = emptyMap(),
     val canUndo: Boolean = false,
@@ -69,6 +78,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     private var authoritativeState: AuthoritativeGameState? = null
     private var aiControllers: Map<Int, PlayerController> = emptyMap()
     private var aiTurnJob: Job? = null
+    private var passAlertJob: Job? = null
 
     private val undoStack = ArrayDeque<AuthoritativeGameState>()
     private val roundDecisions = mutableListOf<RecordedHumanDecision>()
@@ -102,6 +112,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun startNewMatch(config: GameConfig) {
         aiTurnJob?.cancel()
+        passAlertJob?.cancel()
         undoStack.clear()
         roundDecisions.clear()
 
@@ -123,6 +134,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
     fun resumeSavedMatch(): Boolean {
         val saved = repository.loadSavedMatch() ?: return false
         aiTurnJob?.cancel()
+        passAlertJob?.cancel()
         undoStack.clear()
         roundDecisions.clear()
 
@@ -144,6 +156,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         if (current.phase != RoundPhase.ROUND_OVER) return
 
         aiTurnJob?.cancel()
+        passAlertJob?.cancel()
         undoStack.clear()
         roundDecisions.clear()
 
@@ -277,11 +290,20 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(pendingBlunder = null) }
     }
 
+    fun dismissPassAlertIfHumansTurn() {
+        val view = _uiState.value.viewState ?: return
+        if (view.isViewersTurn && _uiState.value.activePassAlert != null) {
+            passAlertJob?.cancel()
+            _uiState.update { it.copy(activePassAlert = null) }
+        }
+    }
+
     fun undoLastHumanTurn() {
         val current = authoritativeState ?: return
         if (!current.config.trainingModeEnabled || undoStack.isEmpty()) return
 
         aiTurnJob?.cancel()
+        passAlertJob?.cancel()
         val restored = undoStack.removeLast()
         if (roundDecisions.isNotEmpty() && roundDecisions.last().moveNumber >= restored.moveNumber) {
             roundDecisions.removeAt(roundDecisions.lastIndex)
@@ -306,6 +328,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
 
     fun leaveMatchKeepSaved() {
         aiTurnJob?.cancel()
+        passAlertJob?.cancel()
     }
 
     private fun attemptHumanMove(move: LegalMove, slam: Boolean) {
@@ -380,6 +403,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val callouts = mutableMapOf<Int, String>()
         val seatNames = nextState.players.associate { it.seatId to it.name }
         var lastBanner = _uiState.value.statusBanner
+        var opponentPassAlert: PassAlert? = null
 
         for (event in step.events) {
             lastBanner = BeliefTracker.recentActionSummary(event, seatNames)
@@ -408,8 +432,19 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                     soundHaptics.playBankDraw(settings.soundEnabled, settings.hapticsEnabled)
                 }
                 is GameEvent.TurnPassed -> {
-                    callouts[event.seatId] = "KNOCK!"
+                    callouts[event.seatId] = "PASS!"
                     soundHaptics.playKnockPass(settings.soundEnabled, settings.hapticsEnabled)
+                    if (event.seatId != localViewerSeatId && nextState.phase == RoundPhase.IN_PROGRESS) {
+                        val isPartner = nextState.config.isPartners &&
+                            nextState.config.teamIdForSeat(event.seatId) == nextState.config.teamIdForSeat(localViewerSeatId)
+                        opponentPassAlert = PassAlert(
+                            seatId = event.seatId,
+                            playerName = seatNames[event.seatId] ?: "Player",
+                            leftEnd = event.leftEnd,
+                            rightEnd = event.rightEnd,
+                            isPartner = isPartner,
+                        )
+                    }
                 }
                 is GameEvent.RoundFinished -> {
                     soundHaptics.playWinFanfare(settings.soundEnabled, settings.hapticsEnabled)
@@ -431,16 +466,28 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
             repository.saveActiveMatch(nextState)
         }
 
+        passAlertJob?.cancel()
         publishState(
             state = nextState,
             banner = lastBanner,
             resetSelection = true,
             slamDelta = slamIncrement,
             callouts = callouts,
+            passAlertOverride = opponentPassAlert,
             recapOverride = recap,
         )
 
-        scheduleAiTurnIfNeeded()
+        if (opponentPassAlert != null) {
+            // Pause for at least 3 seconds whenever another player passes so the user can clearly
+            // hear the knock and note which numbers that player does not have!
+            passAlertJob = viewModelScope.launch {
+                delay(OPPONENT_PASS_PAUSE_MS)
+                _uiState.update { it.copy(activePassAlert = null) }
+                scheduleAiTurnIfNeeded()
+            }
+        } else {
+            scheduleAiTurnIfNeeded()
+        }
     }
 
     private fun scheduleAiTurnIfNeeded() {
@@ -481,6 +528,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         slamDelta: Int = 0,
         callouts: Map<Int, String> = emptyMap(),
         xRayOverride: Boolean? = null,
+        passAlertOverride: PassAlert? = null,
         recapOverride: RoundCoachingRecap? = _uiState.value.roundRecap,
     ) {
         val effectiveXRay = xRayOverride ?: _uiState.value.xRayEnabled
@@ -505,6 +553,7 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
                 xRayEnabled = effectiveXRay,
                 hintRequestedThisTurn = if (resetSelection) false else current.hintRequestedThisTurn,
                 showCoachSheet = if (resetSelection) false else current.showCoachSheet,
+                activePassAlert = passAlertOverride,
                 statusBanner = banner,
                 seatCallouts = callouts,
                 canUndo = state.config.trainingModeEnabled && undoStack.isNotEmpty() && state.phase == RoundPhase.IN_PROGRESS,
@@ -543,5 +592,9 @@ class GameViewModel(application: Application) : AndroidViewModel(application) {
         val stakePrefix = if (state.roundStake >= 2) "${state.roundStake}-POINT GAME! " else ""
         val tileHint = state.requiredPoseTile?.let { " with $it" } ?: ""
         return "${stakePrefix}Round ${state.roundNumber} · $poser to pose$tileHint"
+    }
+
+    private companion object {
+        const val OPPONENT_PASS_PAUSE_MS = 3200L
     }
 }
